@@ -1,0 +1,8 @@
+porfavor ent x=5;
+porfavor b= verdadero;
+porfavor ent y=10;
+whif(x<y;b==verdadero)[
+porfavor y=y+1;
+>>
+porfavor x=x+1
+]

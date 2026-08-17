@@ -1,0 +1,119 @@
+package constructorast;
+
+import java_cup.runtime.*;
+import alex.AnalizadorLexicoTiny;
+import alex.UnidadLexica;
+import alex.TokenValue;
+import errors.GestionErroresTiny;
+import ast.*;
+import java.util.LinkedList;
+
+scan with {: return getScanner().next_token(); :};
+//action code {:
+//   ... add some code to declare and initialize e.g. variables used by the code embedded in the grammar
+//:};
+parser code {: 
+   private GestionErroresTiny errores;
+   public void syntax_error(Symbol unidadLexica) {
+     errores.errorSintactico((UnidadLexica)unidadLexica);
+   }
+:};
+init with {: 
+   errores = new GestionErroresTiny();
+   AnalizadorLexicoTiny alex = (AnalizadorLexicoTiny)getScanner();
+   alex.fijaGestionErrores(errores);
+:};
+
+
+terminal IF, ELSE, TIPO_ENT, TIPO_BOOL, TRUE, FALSE,
+         MAS, MENOS, IGUAL, IGUALIGUAL, MAYOR, MENOR, MENORIGUAL, MAYORIGUAL,
+         DISTINTO, AND, OR, NOT, MULTIPLICACION,
+         PAP, PCIERRE, CAP, CCIERRE, PUNTOCOMA,
+         WHILE, FOR, WHIF, PORFAVOR;
+
+terminal TokenValue IDEN, ENT, REAL;
+
+
+non terminal LinkedList<Instruccion> P, LInst, ElseCase;
+
+non terminal Instruccion
+    Inst, Cond, Asig, Decl,
+    Loop, ForLoop, AsigDecl, AsigDeclFor, AsigFor, CondLoop;
+
+non terminal E
+    E0, E1, E2, E3, E4, E5;
+
+
+P ::= LInst: l                      {: RESULT = l; :};
+            
+LInst ::= Inst: inst LInst: l       {: l.addFirst(inst);RESULT = l;  :} 
+                            |       {: RESULT = new LinkedList<Instruccion>(); :};
+            
+Inst ::= Cond:inst        {: RESULT = inst; :}
+       | Asig:inst        {: RESULT = inst; :}
+       | Decl:inst        {: RESULT = inst; :}
+       | AsigDecl:inst    {: RESULT = inst; :}
+       | Loop:inst        {: RESULT = inst; :}
+       | CondLoop:inst    {: RESULT = inst; :}
+       | ForLoop:inst     {: RESULT = inst; :};
+
+
+Asig    ::= PORFAVOR IDEN: id IGUAL E0: exp PUNTOCOMA                                          {: RESULT = new Asignacion(id.lexema, exp); :};
+ 
+AsigFor ::= PORFAVOR IDEN: id IGUAL E0: exp                                                    {: RESULT = new Asignacion(id.lexema, exp); :};
+           
+Decl ::= TIPO_ENT IDEN: id PUNTOCOMA                                                  {: RESULT = new Declaracion(Type.NUM, id.lexema); :}
+       | TIPO_BOOL IDEN: id PUNTOCOMA                                                 {: RESULT = new Declaracion(Type.BOOL, id.lexema); :};
+
+            
+Cond     ::= IF PAP E0: exp PCIERRE CAP LInst: inst_if CCIERRE ElseCase: inst_else    {: RESULT = new Condicional(exp, inst_if, inst_else); :};
+ElseCase ::= ELSE CAP LInst: l CCIERRE                                                {: RESULT = l; :};
+
+AsigDeclFor ::= PORFAVOR TIPO_ENT IDEN:id IGUAL E0:exp                                         {: RESULT = new DeclaracionAsignacion(Type.NUM, id.lexema, exp); :};
+
+AsigDecl ::= PORFAVOR TIPO_ENT IDEN:id IGUAL E0:exp PUNTOCOMA                                  {: RESULT = new DeclaracionAsignacion(Type.NUM, id.lexema, exp); :}
+           | PORFAVOR TIPO_BOOL IDEN:id IGUAL E0:exp PUNTOCOMA                                 {: RESULT = new DeclaracionAsignacion(Type.BOOL, id.lexema, exp); :};
+
+
+Loop ::= WHILE PAP E0: cond PCIERRE CAP LInst: body CCIERRE                           {: RESULT = new While(cond, body); :};
+
+CondLoop ::= WHIF PAP E0: condWhile  PUNTOCOMA E0: condIf PCIERRE CAP LInst: iftrue MAYOR MAYOR LInst: iffalse CCIERRE    {: RESULT = new Whif(condWhile,condIf,iftrue,iffalse); :};
+
+ForLoop ::= FOR PAP AsigDeclFor: init PUNTOCOMA E0: cond PUNTOCOMA AsigFor: update PCIERRE CAP LInst: body CCIERRE {: RESULT = new For(init, cond, update, body); :};
+
+
+
+E0 ::= E0: op1 OR E1: op2               {: RESULT = new EBin(BinOps.OR, op1, op2); :}
+     | E1: exp                          {: RESULT = exp; :};
+
+E1 ::= E1: op1 AND E2: op2              {: RESULT = new EBin(BinOps.AND, op1, op2); :}
+     | E2: exp                          {: RESULT = exp; :};
+
+E2 ::= E2: op1 IGUALIGUAL E3: op2       {: RESULT = new EBin(BinOps.IGUAL, op1, op2); :}
+     | E2: op1 DISTINTO E3: op2         {: RESULT = new EBin(BinOps.DISTINTO, op1, op2); :}
+     | E2: op1 MENOR E3: op2            {: RESULT = new EBin(BinOps.MENOR, op1, op2); :}
+     | E2: op1 MENORIGUAL E3: op2       {: RESULT = new EBin(BinOps.MENORIGUAL, op1, op2); :}
+     | E2: op1 MAYOR E3: op2            {: RESULT = new EBin(BinOps.MAYOR, op1, op2); :}
+     | E2: op1 MAYORIGUAL E3: op2       {: RESULT = new EBin(BinOps.MAYORIGUAL, op1, op2); :}
+     | E3: exp                          {: RESULT = exp; :};
+
+E3 ::= E3: op1 MAS E4: op2              {: RESULT = new EBin(BinOps.MAS, op1, op2); :}
+     | E3: op1 MENOS E4: op2              {: RESULT = new EBin(BinOps.MENOS, op1, op2); :}
+     | E4: exp                          {: RESULT = exp; :};
+
+E4 ::= E4: op1 MULTIPLICACION E5: op2   {: RESULT = new EBin(BinOps.MULT, op1, op2); :}
+     | E5: exp                          {: RESULT = exp; :};
+
+E5 ::= ENT: value                       {: RESULT = new Num(value.lexema); :}
+     | REAL: value                      {: RESULT = new NumReal(value.lexema); :} 
+     | TRUE                             {: RESULT = new BoolValue("true"); :}
+     | FALSE                            {: RESULT = new BoolValue("false"); :}
+     | IDEN: id                         {: RESULT = new Identificador(id.lexema); :}
+     | NOT E5: exp                      {: RESULT = new EUn(UnOps.NOT, exp); :}
+     | PAP E0: exp PCIERRE              {: RESULT = exp; :};
+
+
+
+
+
+

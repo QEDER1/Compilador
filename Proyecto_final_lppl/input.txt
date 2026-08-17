@@ -1,0 +1,32 @@
+# Prueba de variables y bucles #
+
+ ent x;
+porfavor ent q=0;
+ent g;
+porfavor g=2;
+porfavor ent y = 2;
+ porfavor bool b = verdadero;
+
+porfavor x = 5;
+porfavor y = y + 3;
+porfavor ent v = 56;
+si (x > y) [
+  porfavor b = falso;
+] sino [
+  porfavor b = verdadero;
+]
+
+for ( porfavor ent i = 0; i < 3; porfavor i = i + 1) [
+  porfavor x = x + i;
+]
+porfavor y = 10;
+porfavor x=5;
+whif(b == verdadero;x>y)[
+
+   porfavor b = falso;
+>>
+  porfavor x=x+1;
+
+  
+   
+]

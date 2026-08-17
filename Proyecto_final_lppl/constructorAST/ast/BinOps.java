@@ -1,0 +1,5 @@
+package ast;
+
+public enum BinOps {
+    MAS, MENOS, IGUAL, IGUALIGUAL, MAYOR, MENOR, MAYORIGUAL, MENORIGUAL, DISTINTO, AND, OR, MULT
+}
