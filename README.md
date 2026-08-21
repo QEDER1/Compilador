@@ -4,7 +4,7 @@ Compiler implementation for a custom programming language developed using **JFle
 
 The project covers the main stages involved in compiler construction, including lexical analysis, syntactic analysis, Abstract Syntax Tree (AST) construction, semantic analysis, type checking and error detection.
 
-> Academic project — Degree in Computer Engineering, Universidad Complutense de Madrid.
+
 
 ## Features
 
